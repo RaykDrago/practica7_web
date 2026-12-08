@@ -4,6 +4,7 @@ const template = document.querySelector('#project-template');
 const list = document.querySelector('#projects');
 const query = document.querySelector('#query');
 const filter = document.querySelector('#filter');
+const sort = document.querySelector('#sort');
 const add = document.querySelector('#add');
 const retry = document.querySelector('#retry');
 const reset = document.querySelector('#reset');
@@ -45,7 +46,8 @@ export function render() {
   renderTheme();
   if (query.value !== state.query) query.value = state.query;
   filter.value = state.filter;
-  for (const control of [query, filter, add, themeButton]) control.disabled = !ready;
+  sort.value = state.sort;
+  for (const control of [query, filter, sort, add, themeButton]) control.disabled = !ready;
 
   for (const [name, element] of Object.entries(counts)) {
     element.textContent = ready ? stats[name] : '—';

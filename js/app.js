@@ -4,6 +4,7 @@ import { colorScheme, render, renderTheme } from './render.js';
 
 const query = document.querySelector('#query');
 const filter = document.querySelector('#filter');
+const sort = document.querySelector('#sort');
 const add = document.querySelector('#add');
 const list = document.querySelector('#projects');
 const dialog = document.querySelector('#dialog');
@@ -112,6 +113,10 @@ function bindEvents() {
   });
   filter.addEventListener('change', () => {
     state.filter = filter.value;
+    render();
+  });
+  sort.addEventListener('change', () => {
+    state.sort = sort.value;
     render();
   });
   document.querySelector('#reset').addEventListener('click', () => {

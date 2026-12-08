@@ -1,9 +1,11 @@
 const statuses = ['new', 'in_progress', 'done'];
+const byTitle = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' });
 
 export const state = {
   projects: [],
   query: '',
   filter: 'all',
+  sort: 'default',
   theme: null,
   phase: 'loading',
   storageWarning: '',
@@ -32,13 +34,21 @@ export function isProjectList(projects) {
 export function getVisibleProjects() {
   const query = state.query.trim().toLocaleLowerCase('ru');
 
-  return state.projects.filter(({ title, description, status }) => {
+  const visible = state.projects.filter(({ title, description, status }) => {
     const matchesStatus = state.filter === 'all' || status === state.filter;
     return matchesStatus && (
       title.toLocaleLowerCase('ru').includes(query)
       || description.toLocaleLowerCase('ru').includes(query)
     );
   });
+
+  if (state.sort === 'title') {
+    visible.sort((first, second) => byTitle.compare(first.title, second.title));
+  } else if (state.sort === 'progress') {
+    visible.sort((first, second) => second.progress - first.progress);
+  }
+
+  return visible;
 }
 
 export function getStats() {
