@@ -47,8 +47,6 @@ export function render() {
   const stats = getStats();
 
   renderTheme();
-  filter.value = state.filter;
-  sort.value = state.sort;
   for (const control of [query, searchSubmit, filter, sort, add, themeButton]) control.disabled = !ready;
 
   for (const [name, element] of Object.entries(counts)) {

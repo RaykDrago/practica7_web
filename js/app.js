@@ -121,13 +121,11 @@ async function submitSearch(event) {
   event.preventDefault();
   if (state.phase !== 'success' || searchDialog.open) return;
 
-  const keyword = query.value.trim();
-  if (!keyword) {
-    state.query = '';
-    render();
-    return;
-  }
-
+  const criteria = {
+    query: query.value.trim(),
+    filter: filter.value,
+    sort: sort.value,
+  };
   const attempt = ++searchAttempt;
   searchStatus.textContent = 'Поиск проектов…';
   searchStatus.classList.remove('dialog-success');
@@ -139,7 +137,7 @@ async function submitSearch(event) {
   await waitForFeedback();
   if (!searchDialog.open || attempt !== searchAttempt) return;
 
-  state.query = keyword;
+  Object.assign(state, criteria);
   const projects = getVisibleProjects();
   render();
   searchStatus.classList.remove('dialog-pending');
@@ -169,6 +167,7 @@ function saveAndRender({ inDialog = false } = {}) {
 
 function clearFilters() {
   query.value = '';
+  filter.value = 'all';
   state.query = '';
   state.filter = 'all';
 }
@@ -313,22 +312,14 @@ function restoreDeletionFocus() {
 
 function bindEvents() {
   searchForm.addEventListener('submit', submitSearch);
-  query.addEventListener('input', () => {
-    if (query.value.trim() || !state.query) return;
-    state.query = '';
-    render();
+  searchForm.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing || !event.target.matches('select')) return;
+    event.preventDefault();
+    searchForm.requestSubmit();
   });
   closeSearchButton.addEventListener('click', () => searchDialog.close());
   searchDialog.addEventListener('close', () => {
     if (!searchDialog.open) query.focus();
-  });
-  filter.addEventListener('change', () => {
-    state.filter = filter.value;
-    render();
-  });
-  sort.addEventListener('change', () => {
-    state.sort = sort.value;
-    render();
   });
   document.querySelector('#reset').addEventListener('click', () => {
     clearFilters();

@@ -21,14 +21,14 @@
       <div>Завершено <strong id="done">—</strong></div>
     </section>
 
-    <div class="toolbar">
-      <form id="search-form" class="search-form" role="search" aria-label="Поиск проектов">
+    <form id="search-form" class="toolbar" role="search" aria-label="Поиск и фильтры проектов">
+      <div class="search-form">
         <label>
           <span class="visually-hidden">Поиск по проектам</span>
           <input id="query" type="search" placeholder="Поиск по проектам" disabled>
         </label>
         <button id="search-submit" type="submit" disabled>Найти</button>
-      </form>
+      </div>
       <label>
         <span class="visually-hidden">Фильтр по статусу</span>
         <select id="filter" disabled>
@@ -47,7 +47,7 @@
         </select>
       </label>
       <button id="add" type="button" disabled>Новый проект</button>
-    </div>
+    </form>
 
     <p id="storage-warning" class="notice notice-warning" role="status"></p>
     <p id="message" class="notice" role="status">Загрузка проектов…</p>
