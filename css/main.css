@@ -201,6 +201,18 @@ button:hover:enabled {
   color: var(--danger);
 }
 
+.button-danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-accent);
+}
+
+.button-danger:hover:enabled {
+  border-color: var(--danger);
+  background: var(--danger-surface);
+  color: var(--danger);
+}
+
 :disabled {
   cursor: default;
   opacity: 0.65;
@@ -229,7 +241,7 @@ button:hover:enabled {
   color: var(--danger);
 }
 
-.creation-feedback {
+.dialog-feedback {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -242,11 +254,12 @@ button:hover:enabled {
   font-size: 0.875rem;
 }
 
-.creation-error {
+.dialog-error {
   color: var(--danger);
   background: var(--danger-surface);
 }
 
+.dialog-success,
 [data-phase="success"] #creation-status {
   color: var(--success);
   background: var(--success-surface);
@@ -291,6 +304,7 @@ dialog h2 {
 }
 
 form,
+.delete-content,
 .creation-fields:not([hidden]) {
   display: grid;
   gap: 12px;
@@ -319,7 +333,8 @@ textarea {
 }
 
 .notice:empty,
-.creation-feedback:empty,
+.dialog-feedback:empty,
+.dialog-question:empty,
 .field-error:empty {
   position: absolute;
   width: 1px;
@@ -329,6 +344,11 @@ textarea {
   margin: 0;
   border: 0;
   clip-path: inset(50%);
+}
+
+.dialog-question {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .dialog-actions {

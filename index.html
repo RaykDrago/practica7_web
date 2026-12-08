@@ -91,13 +91,26 @@
           <span id="description-error" class="field-error" role="alert"></span>
         </div>
       </div>
-      <p id="creation-status" class="creation-feedback" role="status" tabindex="-1"></p>
-      <p id="creation-error" class="creation-feedback creation-error" role="alert"></p>
+      <p id="creation-status" class="dialog-feedback" role="status" tabindex="-1"></p>
+      <p id="creation-error" class="dialog-feedback dialog-error" role="alert"></p>
       <div class="dialog-actions">
         <button id="create" class="button-primary" type="submit">Создать</button>
         <button id="cancel" type="button">Отмена</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-question">
+    <h2 id="delete-title">Удаление проекта</h2>
+    <div class="delete-content">
+      <p id="delete-question" class="dialog-question"></p>
+      <p id="delete-status" class="dialog-feedback dialog-success" role="status"></p>
+      <p id="delete-error" class="dialog-feedback dialog-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="confirm-delete" class="button-danger" type="button">Удалить</button>
+        <button id="close-delete" type="button" autofocus>Отмена</button>
+      </div>
+    </div>
   </dialog>
 
   <script type="module" src="js/app.js"></script>

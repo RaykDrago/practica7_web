@@ -16,6 +16,13 @@ const creationStatus = document.querySelector('#creation-status');
 const creationError = document.querySelector('#creation-error');
 const createButton = document.querySelector('#create');
 const closeButton = document.querySelector('#cancel');
+const deleteDialog = document.querySelector('#delete-dialog');
+const deleteQuestion = document.querySelector('#delete-question');
+const deleteStatus = document.querySelector('#delete-status');
+const deleteError = document.querySelector('#delete-error');
+const confirmDeleteButton = document.querySelector('#confirm-delete');
+const closeDeleteButton = document.querySelector('#close-delete');
+let deletion = null;
 const savingDuration = 450;
 const creationMessages = {
   saving: 'Сохранение проекта…',
@@ -48,9 +55,11 @@ async function loadProjects() {
   render();
 }
 
-function saveAndRender() {
-  state.storageWarning = writeStorage(state.projects, state.theme);
+function saveAndRender({ inDialog = false } = {}) {
+  const warning = writeStorage(state.projects, state.theme);
+  state.storageWarning = inDialog ? '' : warning;
   render();
+  return warning;
 }
 
 function clearFilters() {
@@ -117,9 +126,7 @@ async function submitProject(event) {
     addProject(...values);
     clearFilters();
   }
-  const warning = writeStorage(state.projects, state.theme);
-  state.storageWarning = '';
-  render();
+  const warning = saveAndRender({ inDialog: true });
   if (warning) {
     showCreationPhase('error', `Проект добавлен в список. ${warning}`);
     createButton.focus();
@@ -144,18 +151,57 @@ function updateProjectStatus(event) {
   (neighbor?.querySelector('[data-action="status"]') ?? add).focus();
 }
 
-function deleteProject(event) {
+function openDeleteDialog(event) {
   const button = event.target.closest('[data-action="delete"]');
-  if (!button || !list.contains(button)) return;
+  if (!button || !list.contains(button) || deleteDialog.open) return;
 
   const card = button.closest('.project');
   const project = state.projects.find(({ id }) => id === card.dataset.id);
-  if (!project || !window.confirm(`Удалить проект «${project.title}»?`)) return;
+  if (!project) return;
 
-  const index = [...list.children].indexOf(card);
-  removeProject(project.id);
-  saveAndRender();
-  (list.children[index] ?? list.lastElementChild ?? add).focus();
+  deletion = {
+    id: project.id,
+    index: [...list.children].indexOf(card),
+    button,
+    removed: false,
+  };
+  deleteQuestion.textContent = `Удалить проект «${project.title}»?`;
+  deleteStatus.textContent = '';
+  deleteError.textContent = '';
+  confirmDeleteButton.textContent = 'Удалить';
+  confirmDeleteButton.hidden = false;
+  closeDeleteButton.textContent = 'Отмена';
+  deleteDialog.showModal();
+}
+
+function confirmDeletion() {
+  if (!deletion || !deleteDialog.open || confirmDeleteButton.hidden) return;
+
+  if (!deletion.removed) {
+    removeProject(deletion.id);
+    deletion.removed = true;
+  }
+  const warning = saveAndRender({ inDialog: true });
+  deleteQuestion.textContent = '';
+  deleteStatus.textContent = warning ? '' : 'Проект успешно удалён.';
+  deleteError.textContent = warning
+    ? 'Проект удалён из списка. Не удалось сохранить удаление. После перезагрузки проект может появиться снова.'
+    : '';
+  confirmDeleteButton.hidden = !warning;
+  confirmDeleteButton.textContent = 'Повторить сохранение';
+  closeDeleteButton.textContent = warning ? 'Закрыть' : 'Готово';
+  (warning ? confirmDeleteButton : closeDeleteButton).focus();
+}
+
+function restoreDeletionFocus() {
+  if (deleteDialog.open || !deletion) return;
+
+  const { removed, index, button } = deletion;
+  deletion = null;
+  const target = removed
+    ? list.children[index] ?? list.lastElementChild ?? add
+    : button;
+  target.focus();
 }
 
 function bindEvents() {
@@ -203,7 +249,10 @@ function bindEvents() {
   form.addEventListener('submit', submitProject);
 
   list.addEventListener('change', updateProjectStatus);
-  list.addEventListener('click', deleteProject);
+  list.addEventListener('click', openDeleteDialog);
+  confirmDeleteButton.addEventListener('click', confirmDeletion);
+  closeDeleteButton.addEventListener('click', () => deleteDialog.close());
+  deleteDialog.addEventListener('close', restoreDeletionFocus);
   document.querySelector('#theme').addEventListener('click', () => {
     state.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     saveAndRender();
