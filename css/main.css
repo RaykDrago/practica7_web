@@ -265,7 +265,7 @@ button:hover:enabled {
   background: var(--success-surface);
 }
 
-[data-phase="saving"] #creation-status::before {
+.dialog-pending::before {
   flex: 0 0 9px;
   height: 9px;
   border: 2px solid currentColor;
@@ -280,7 +280,7 @@ button:hover:enabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-phase="saving"] #creation-status::before {
+  .dialog-pending::before {
     animation: none;
   }
 }
@@ -304,7 +304,7 @@ dialog h2 {
 }
 
 form,
-.delete-content,
+.dialog-content,
 .creation-fields:not([hidden]) {
   display: grid;
   gap: 12px;
@@ -348,6 +348,12 @@ textarea {
 
 .dialog-question {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.search-results {
+  margin: 0;
+  padding-inline-start: 24px;
   overflow-wrap: anywhere;
 }
 

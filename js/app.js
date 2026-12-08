@@ -1,12 +1,22 @@
-import { state, isProjectList, addProject, changeStatus, removeProject } from './state.js';
-import { readStorage, writeStorage } from './storage.js';
+import { state, isProjectList, getVisibleProjects, addProject, changeStatus, removeProject } from './state.js';
+import { readStorage, writeStorage, hadLoadFailure, rememberLoadFailure } from './storage.js';
 import { colorScheme, render, renderTheme } from './render.js';
 
 const query = document.querySelector('#query');
+const searchForm = document.querySelector('#search-form');
+const searchDialog = document.querySelector('#search-dialog');
+const searchStatus = document.querySelector('#search-status');
+const searchResults = document.querySelector('#search-results');
+const closeSearchButton = document.querySelector('#close-search');
 const filter = document.querySelector('#filter');
 const sort = document.querySelector('#sort');
 const add = document.querySelector('#add');
 const retry = document.querySelector('#retry');
+const loadDialog = document.querySelector('#load-dialog');
+const loadStatus = document.querySelector('#load-status');
+const loadDialogError = document.querySelector('#load-dialog-error');
+const retryInDialog = document.querySelector('#retry-in-dialog');
+const closeLoadButton = document.querySelector('#close-load');
 const list = document.querySelector('#projects');
 const dialog = document.querySelector('#dialog');
 const form = document.querySelector('#form');
@@ -23,18 +33,25 @@ const deleteError = document.querySelector('#delete-error');
 const confirmDeleteButton = document.querySelector('#confirm-delete');
 const closeDeleteButton = document.querySelector('#close-delete');
 let deletion = null;
-const savingDuration = 450;
+let searchAttempt = 0;
+const feedbackDuration = 450;
 const creationMessages = {
   saving: 'Сохранение проекта…',
   success: 'Проект создан. Данные сохранены, список обновлён.',
 };
 
-async function loadProjects() {
+function waitForFeedback() {
+  return new Promise((resolve) => setTimeout(resolve, feedbackDuration));
+}
+
+async function loadProjects({ retrying = false } = {}) {
+  const minimumWait = retrying ? waitForFeedback() : null;
   state.phase = 'loading';
   const saved = readStorage();
   state.storageWarning = saved.warning ?? '';
   render();
 
+  let phase = 'error';
   try {
     if (saved.data) {
       state.projects = saved.data.projects;
@@ -47,12 +64,100 @@ async function loadProjects() {
       if (!isProjectList(projects)) throw new Error('Неверная структура проектов');
       state.projects = projects;
     }
-    state.phase = 'success';
+    phase = 'success';
   } catch {
-    state.phase = 'error';
+    // Состояние ошибки отображается после завершения попытки.
   }
 
+  if (minimumWait) await minimumWait;
+  state.phase = phase;
+  rememberLoadFailure(phase === 'error');
   render();
+}
+
+function showLoadPhase(phase) {
+  const loading = phase === 'loading';
+  const success = phase === 'success';
+  loadStatus.classList.toggle('dialog-pending', loading);
+  loadStatus.classList.toggle('dialog-success', success);
+  loadStatus.textContent = loading ? 'Повторная загрузка проектов…' : success ? 'Все проекты успешно загружены.' : '';
+  loadDialogError.textContent = phase === 'error' ? 'Не удалось загрузить проекты.' : '';
+  retryInDialog.hidden = phase !== 'error';
+  closeLoadButton.textContent = success ? 'Готово' : 'Закрыть';
+}
+
+function focusAfterLoadDialog() {
+  if (loadDialog.open) return;
+  if (state.phase === 'success') query.focus();
+  if (state.phase === 'error') retry.focus();
+}
+
+async function retryLoad() {
+  if (state.phase !== 'error') return;
+
+  showLoadPhase('loading');
+  if (!loadDialog.open) loadDialog.showModal();
+  closeLoadButton.focus();
+  await loadProjects({ retrying: true });
+
+  if (loadDialog.open) {
+    showLoadPhase(state.phase);
+    (state.phase === 'success' ? closeLoadButton : retryInDialog).focus();
+  } else if (document.activeElement === document.body) {
+    focusAfterLoadDialog();
+  }
+}
+
+async function startProjectList() {
+  const recovering = hadLoadFailure();
+  await loadProjects();
+  if (recovering && state.phase === 'success') {
+    showLoadPhase('success');
+    loadDialog.showModal();
+  }
+}
+
+async function submitSearch(event) {
+  event.preventDefault();
+  if (state.phase !== 'success' || searchDialog.open) return;
+
+  const keyword = query.value.trim();
+  if (!keyword) {
+    state.query = '';
+    render();
+    return;
+  }
+
+  const attempt = ++searchAttempt;
+  searchStatus.textContent = 'Поиск проектов…';
+  searchStatus.classList.remove('dialog-success');
+  searchStatus.classList.add('dialog-pending');
+  searchResults.replaceChildren();
+  searchResults.hidden = true;
+  closeSearchButton.textContent = 'Закрыть';
+  searchDialog.showModal();
+  await waitForFeedback();
+  if (!searchDialog.open || attempt !== searchAttempt) return;
+
+  state.query = keyword;
+  const projects = getVisibleProjects();
+  render();
+  searchStatus.classList.remove('dialog-pending');
+  searchStatus.classList.toggle('dialog-success', projects.length > 0);
+  if (projects.length) {
+    searchStatus.textContent = `Найдено проектов — ${projects.length}.`;
+    const titles = projects.map(({ title }) => {
+      const item = document.createElement('li');
+      item.textContent = title;
+      return item;
+    });
+    searchResults.replaceChildren(...titles);
+    searchResults.hidden = false;
+    closeSearchButton.textContent = 'Показать проекты';
+  } else {
+    searchStatus.textContent = 'Проекты не найдены.';
+    closeSearchButton.textContent = 'Изменить запрос';
+  }
 }
 
 function saveAndRender({ inDialog = false } = {}) {
@@ -63,6 +168,7 @@ function saveAndRender({ inDialog = false } = {}) {
 }
 
 function clearFilters() {
+  query.value = '';
   state.query = '';
   state.filter = 'all';
 }
@@ -98,6 +204,7 @@ function showCreationPhase(phase, error = '') {
   closeButton.disabled = saving;
   closeButton.textContent = editing ? 'Отмена' : done ? 'Готово' : 'Закрыть';
   creationStatus.textContent = creationMessages[phase] ?? '';
+  creationStatus.classList.toggle('dialog-pending', saving);
   creationError.textContent = error;
 }
 
@@ -120,7 +227,7 @@ async function submitProject(event) {
 
   showCreationPhase('saving');
   creationStatus.focus();
-  await new Promise((resolve) => setTimeout(resolve, savingDuration));
+  await waitForFeedback();
 
   if (phase === 'editing') {
     addProject(...values);
@@ -205,9 +312,15 @@ function restoreDeletionFocus() {
 }
 
 function bindEvents() {
+  searchForm.addEventListener('submit', submitSearch);
   query.addEventListener('input', () => {
-    state.query = query.value;
+    if (query.value.trim() || !state.query) return;
+    state.query = '';
     render();
+  });
+  closeSearchButton.addEventListener('click', () => searchDialog.close());
+  searchDialog.addEventListener('close', () => {
+    if (!searchDialog.open) query.focus();
   });
   filter.addEventListener('change', () => {
     state.filter = filter.value;
@@ -223,10 +336,10 @@ function bindEvents() {
     query.focus();
   });
 
-  retry.addEventListener('click', async () => {
-    await loadProjects();
-    (state.phase === 'success' ? query : retry).focus();
-  });
+  retry.addEventListener('click', retryLoad);
+  retryInDialog.addEventListener('click', retryLoad);
+  closeLoadButton.addEventListener('click', () => loadDialog.close());
+  loadDialog.addEventListener('close', focusAfterLoadDialog);
 
   add.addEventListener('click', () => {
     form.reset();
@@ -261,4 +374,4 @@ function bindEvents() {
 }
 
 bindEvents();
-loadProjects();
+startProjectList();

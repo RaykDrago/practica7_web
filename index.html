@@ -22,10 +22,12 @@
     </section>
 
     <div class="toolbar">
-      <label>
-        <span class="visually-hidden">Поиск по проектам</span>
-        <input id="query" type="search" placeholder="Поиск по проектам..." disabled>
-      </label>
+      <form id="search-form" role="search" aria-label="Поиск проектов">
+        <label>
+          <span class="visually-hidden">Поиск по проектам. Нажмите Enter.</span>
+          <input id="query" type="search" placeholder="Поиск по проектам · Enter" disabled>
+        </label>
+      </form>
       <label>
         <span class="visually-hidden">Фильтр по статусу</span>
         <select id="filter" disabled>
@@ -102,13 +104,36 @@
 
   <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-question">
     <h2 id="delete-title">Удаление проекта</h2>
-    <div class="delete-content">
+    <div class="dialog-content">
       <p id="delete-question" class="dialog-question"></p>
       <p id="delete-status" class="dialog-feedback dialog-success" role="status"></p>
       <p id="delete-error" class="dialog-feedback dialog-error" role="alert"></p>
       <div class="dialog-actions">
         <button id="confirm-delete" class="button-danger" type="button">Удалить</button>
         <button id="close-delete" type="button" autofocus>Отмена</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="search-dialog" aria-labelledby="search-title">
+    <h2 id="search-title">Поиск проектов</h2>
+    <div class="dialog-content">
+      <p id="search-status" class="dialog-feedback" role="status"></p>
+      <ul id="search-results" class="search-results" aria-label="Найденные проекты" hidden></ul>
+      <div class="dialog-actions">
+        <button id="close-search" class="button-primary" type="button" autofocus>Закрыть</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="load-dialog" aria-labelledby="load-title">
+    <h2 id="load-title">Загрузка проектов</h2>
+    <div class="dialog-content">
+      <p id="load-status" class="dialog-feedback" role="status"></p>
+      <p id="load-dialog-error" class="dialog-feedback dialog-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="retry-in-dialog" class="button-primary" type="button" hidden>Повторить</button>
+        <button id="close-load" type="button" autofocus>Закрыть</button>
       </div>
     </div>
   </dialog>

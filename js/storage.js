@@ -1,6 +1,24 @@
 import { isProjectList } from './state.js';
 
 const KEY = 'project-hub:v1';
+const LOAD_FAILURE_KEY = 'project-hub:load-failure';
+
+export function hadLoadFailure() {
+  try {
+    return sessionStorage.getItem(LOAD_FAILURE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function rememberLoadFailure(failed) {
+  try {
+    if (failed) sessionStorage.setItem(LOAD_FAILURE_KEY, '1');
+    else sessionStorage.removeItem(LOAD_FAILURE_KEY);
+  } catch {
+    // Повторная загрузка работает и без хранилища вкладки.
+  }
+}
 
 export function readStorage() {
   let value;

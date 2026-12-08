@@ -46,7 +46,6 @@ export function render() {
   const stats = getStats();
 
   renderTheme();
-  if (query.value !== state.query) query.value = state.query;
   filter.value = state.filter;
   sort.value = state.sort;
   for (const control of [query, filter, sort, add, themeButton]) control.disabled = !ready;
