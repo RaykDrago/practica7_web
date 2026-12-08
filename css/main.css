@@ -81,6 +81,15 @@ h1 {
   text-align: start;
 }
 
+.toolbar .search-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.search-form button {
+  text-align: center;
+}
+
 .projects {
   grid-template-columns: minmax(0, 1fr);
   gap: 15px;

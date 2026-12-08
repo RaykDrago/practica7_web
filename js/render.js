@@ -3,6 +3,7 @@ import { state, getVisibleProjects, getStats } from './state.js';
 const template = document.querySelector('#project-template');
 const list = document.querySelector('#projects');
 const query = document.querySelector('#query');
+const searchSubmit = document.querySelector('#search-submit');
 const filter = document.querySelector('#filter');
 const sort = document.querySelector('#sort');
 const add = document.querySelector('#add');
@@ -48,7 +49,7 @@ export function render() {
   renderTheme();
   filter.value = state.filter;
   sort.value = state.sort;
-  for (const control of [query, filter, sort, add, themeButton]) control.disabled = !ready;
+  for (const control of [query, searchSubmit, filter, sort, add, themeButton]) control.disabled = !ready;
 
   for (const [name, element] of Object.entries(counts)) {
     element.textContent = ready ? stats[name] : '—';

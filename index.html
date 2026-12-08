@@ -22,11 +22,12 @@
     </section>
 
     <div class="toolbar">
-      <form id="search-form" role="search" aria-label="Поиск проектов">
+      <form id="search-form" class="search-form" role="search" aria-label="Поиск проектов">
         <label>
-          <span class="visually-hidden">Поиск по проектам. Нажмите Enter.</span>
-          <input id="query" type="search" placeholder="Поиск по проектам · Enter" disabled>
+          <span class="visually-hidden">Поиск по проектам</span>
+          <input id="query" type="search" placeholder="Поиск по проектам" disabled>
         </label>
+        <button id="search-submit" type="submit" disabled>Найти</button>
       </form>
       <label>
         <span class="visually-hidden">Фильтр по статусу</span>
