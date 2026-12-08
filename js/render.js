@@ -22,8 +22,10 @@ export const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
 
 export function renderTheme() {
   const theme = state.theme ?? (colorScheme.matches ? 'dark' : 'light');
+  const isDark = theme === 'dark';
   document.documentElement.dataset.theme = theme;
-  themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
+  themeButton.textContent = isDark ? 'Светлая тема' : 'Тёмная тема';
+  themeButton.setAttribute('aria-pressed', String(isDark));
 }
 
 function renderCard(project) {
