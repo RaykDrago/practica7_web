@@ -6,33 +6,32 @@ const query = document.querySelector('#query');
 const filter = document.querySelector('#filter');
 const sort = document.querySelector('#sort');
 const add = document.querySelector('#add');
-const refresh = document.querySelector('#refresh');
 const retry = document.querySelector('#retry');
 const list = document.querySelector('#projects');
 const dialog = document.querySelector('#dialog');
 const form = document.querySelector('#form');
 const fields = [form.elements.title, form.elements.description];
-const minimumLoadingDuration = 450;
-let hasUnsavedChanges = false;
+const creationFields = document.querySelector('#creation-fields');
+const creationStatus = document.querySelector('#creation-status');
+const creationError = document.querySelector('#creation-error');
+const createButton = document.querySelector('#create');
+const closeButton = document.querySelector('#cancel');
+const savingDuration = 450;
+const creationMessages = {
+  saving: 'Сохранение проекта…',
+  success: 'Проект создан. Данные сохранены, список обновлён.',
+};
 
 async function loadProjects() {
-  const updating = state.phase === 'success' || state.phase === 'refresh-error';
-  const minimumWait = new Promise((resolve) => setTimeout(resolve, minimumLoadingDuration));
-  state.phase = updating ? 'refreshing' : 'loading';
-  state.actionMessage = '';
+  state.phase = 'loading';
+  const saved = readStorage();
+  state.storageWarning = saved.warning ?? '';
   render();
 
-  let nextPhase = updating ? 'refresh-error' : 'error';
   try {
-    if (hasUnsavedChanges) {
-      saveProjects();
-      if (hasUnsavedChanges) return;
-    }
-
-    const saved = readStorage();
-    state.storageWarning = saved.warning ?? '';
     if (saved.data) {
       state.projects = saved.data.projects;
+      state.theme = saved.data.theme;
     } else {
       const response = await fetch('./data/projects.json', { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -41,26 +40,16 @@ async function loadProjects() {
       if (!isProjectList(projects)) throw new Error('Неверная структура проектов');
       state.projects = projects;
     }
-    state.theme = saved.data?.theme ?? null;
-    nextPhase = 'success';
-    if (updating) state.actionMessage = 'Данные обновлены.';
+    state.phase = 'success';
   } catch {
-    state.actionMessage = '';
-  } finally {
-    await minimumWait;
-    state.phase = nextPhase;
-    render();
+    state.phase = 'error';
   }
+
+  render();
 }
 
-function saveProjects() {
+function saveAndRender() {
   state.storageWarning = writeStorage(state.projects, state.theme);
-  hasUnsavedChanges = Boolean(state.storageWarning);
-}
-
-function saveAndRender(message) {
-  saveProjects();
-  state.actionMessage = hasUnsavedChanges ? message : `${message} Данные сохранены.`;
   render();
 }
 
@@ -87,23 +76,58 @@ function validateField(field, value) {
   return '';
 }
 
-function submitProject(event) {
-  event.preventDefault();
-  const values = fields.map((field) => field.value.trim());
-  const errors = fields.map((field, index) => validateField(field, values[index]));
-  fields.forEach((field, index) => setFieldError(field, errors[index]));
+function showCreationPhase(phase, error = '') {
+  const editing = phase === 'editing';
+  const saving = phase === 'saving';
+  const done = phase === 'success';
+  form.dataset.phase = phase;
+  for (const field of fields) field.readOnly = !editing;
+  creationFields.hidden = done;
+  createButton.hidden = done;
+  createButton.disabled = saving;
+  createButton.textContent = phase === 'error' ? 'Повторить сохранение' : 'Создать';
+  closeButton.disabled = saving;
+  closeButton.textContent = editing ? 'Отмена' : done ? 'Готово' : 'Закрыть';
+  creationStatus.textContent = creationMessages[phase] ?? '';
+  creationError.textContent = error;
+}
 
-  const firstError = errors.findIndex(Boolean);
-  if (firstError !== -1) {
-    fields[firstError].focus();
-    return;
+async function submitProject(event) {
+  event.preventDefault();
+  const { phase } = form.dataset;
+  if (phase !== 'editing' && phase !== 'error') return;
+
+  const values = fields.map((field) => field.value.trim());
+  if (phase === 'editing') {
+    const errors = fields.map((field, index) => validateField(field, values[index]));
+    fields.forEach((field, index) => setFieldError(field, errors[index]));
+
+    const firstError = errors.findIndex(Boolean);
+    if (firstError !== -1) {
+      fields[firstError].focus();
+      return;
+    }
   }
 
-  addProject(...values);
-  form.reset();
-  clearFilters();
-  dialog.close();
-  saveAndRender(`Проект «${values[0]}» создан.`);
+  showCreationPhase('saving');
+  creationStatus.focus();
+  await new Promise((resolve) => setTimeout(resolve, savingDuration));
+
+  if (phase === 'editing') {
+    addProject(...values);
+    clearFilters();
+  }
+  const warning = writeStorage(state.projects, state.theme);
+  state.storageWarning = '';
+  render();
+  if (warning) {
+    showCreationPhase('error', `Проект добавлен в список. ${warning}`);
+    createButton.focus();
+  } else {
+    form.reset();
+    showCreationPhase('success');
+    closeButton.focus();
+  }
 }
 
 function updateProjectStatus(event) {
@@ -112,11 +136,8 @@ function updateProjectStatus(event) {
 
   const card = select.closest('.project');
   const index = [...list.children].indexOf(card);
-  const project = changeStatus(card.dataset.id, select.value);
-  if (!project) return;
-
-  const statusLabel = select.selectedOptions[0].textContent;
-  saveAndRender(`Статус проекта «${project.title}» изменён на «${statusLabel}». Прогресс — ${project.progress}%.`);
+  changeStatus(card.dataset.id, select.value);
+  saveAndRender();
 
   const updatedCard = [...list.children].find((item) => item.dataset.id === card.dataset.id);
   const neighbor = updatedCard ?? list.children[index] ?? list.lastElementChild;
@@ -133,7 +154,7 @@ function deleteProject(event) {
 
   const index = [...list.children].indexOf(card);
   removeProject(project.id);
-  saveAndRender(`Проект «${project.title}» удалён.`);
+  saveAndRender();
   (list.children[index] ?? list.lastElementChild ?? add).focus();
 }
 
@@ -156,21 +177,21 @@ function bindEvents() {
     query.focus();
   });
 
-  for (const button of [refresh, retry]) {
-    button.addEventListener('click', async () => {
-      const firstLoad = state.phase === 'error';
-      await loadProjects();
-      if (state.phase !== 'success') retry.focus();
-      else (firstLoad ? query : refresh).focus();
-    });
-  }
+  retry.addEventListener('click', async () => {
+    await loadProjects();
+    (state.phase === 'success' ? query : retry).focus();
+  });
 
   add.addEventListener('click', () => {
     form.reset();
     for (const field of fields) setFieldError(field, '');
+    showCreationPhase('editing');
     dialog.showModal();
   });
-  document.querySelector('#cancel').addEventListener('click', () => dialog.close());
+  closeButton.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', (event) => {
+    if (form.dataset.phase === 'saving') event.preventDefault();
+  });
   dialog.addEventListener('close', () => {
     if (!dialog.open) add.focus();
   });
@@ -185,7 +206,7 @@ function bindEvents() {
   list.addEventListener('click', deleteProject);
   document.querySelector('#theme').addEventListener('click', () => {
     state.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    saveAndRender('Тема изменена.');
+    saveAndRender();
   });
   colorScheme.addEventListener('change', renderTheme);
 }

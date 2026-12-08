@@ -212,66 +212,54 @@ button:hover:enabled {
   outline-offset: 3px;
 }
 
-.feedback {
-  --feedback-color: var(--muted);
-  --feedback-surface: var(--surface);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: var(--space);
-  padding: 12px 14px;
+.notice {
+  margin: 0 0 12px;
+  padding: 12px 13px;
   border: 1px solid var(--border);
-  border-inline-start: 4px solid var(--feedback-color);
   border-radius: var(--radius);
-  background: var(--feedback-surface);
+  background: var(--surface);
 }
 
-.feedback[data-tone="loading"] {
-  --feedback-color: var(--accent);
-  --feedback-surface: var(--accent-surface);
+.notice-warning {
+  color: var(--warning);
 }
 
-.feedback[data-tone="success"] {
-  --feedback-color: var(--success);
-  --feedback-surface: var(--success-surface);
+.notice-error,
+.field-error {
+  color: var(--danger);
 }
 
-.feedback[data-tone="error"] {
-  --feedback-color: var(--danger);
-  --feedback-surface: var(--danger-surface);
-}
-
-.feedback-copy {
-  flex: 1 1 15rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.feedback-title {
+.creation-feedback {
   display: flex;
   align-items: center;
   gap: 9px;
   margin: 0;
-  color: var(--feedback-color);
-  font-weight: 650;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--accent);
+  background: var(--accent-surface);
+  font-size: 0.875rem;
 }
 
-.feedback-title:not(:empty)::before {
-  flex: 0 0 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: currentColor;
-  content: "";
+.creation-error {
+  color: var(--danger);
+  background: var(--danger-surface);
 }
 
-.feedback[data-tone="loading"] .feedback-title:not(:empty)::before {
-  box-sizing: border-box;
+[data-phase="success"] #creation-status {
+  color: var(--success);
+  background: var(--success-surface);
+}
+
+[data-phase="saving"] #creation-status::before {
+  flex: 0 0 9px;
+  height: 9px;
   border: 2px solid currentColor;
   border-right-color: transparent;
-  background: transparent;
+  border-radius: 50%;
   animation: spin 0.75s linear infinite;
+  content: "";
 }
 
 @keyframes spin {
@@ -279,28 +267,9 @@ button:hover:enabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .feedback[data-tone="loading"] .feedback-title:not(:empty)::before {
+  [data-phase="saving"] #creation-status::before {
     animation: none;
   }
-}
-
-.feedback-detail {
-  margin: 3px 0 0 21px;
-  font-size: 0.875rem;
-}
-
-.feedback-warning {
-  color: var(--warning);
-}
-
-.feedback-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.feedback-actions:not(:has(> :not([hidden]))) {
-  display: none;
 }
 
 dialog {
@@ -321,7 +290,8 @@ dialog h2 {
   margin: 0 0 var(--space);
 }
 
-form {
+form,
+.creation-fields:not([hidden]) {
   display: grid;
   gap: 12px;
 }
@@ -345,12 +315,11 @@ textarea {
 }
 
 .field-error {
-  color: var(--danger);
   font-size: 0.875rem;
 }
 
-.feedback-title:empty,
-.feedback-detail:empty,
+.notice:empty,
+.creation-feedback:empty,
 .field-error:empty {
   position: absolute;
   width: 1px;
