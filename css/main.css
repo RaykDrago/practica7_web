@@ -212,21 +212,95 @@ button:hover:enabled {
   outline-offset: 3px;
 }
 
-.notice {
-  margin: 0 0 12px;
-  padding: 12px 13px;
+.feedback {
+  --feedback-color: var(--muted);
+  --feedback-surface: var(--surface);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: var(--space);
+  padding: 12px 14px;
   border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--feedback-color);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--feedback-surface);
 }
 
-.notice-warning {
+.feedback[data-tone="loading"] {
+  --feedback-color: var(--accent);
+  --feedback-surface: var(--accent-surface);
+}
+
+.feedback[data-tone="success"] {
+  --feedback-color: var(--success);
+  --feedback-surface: var(--success-surface);
+}
+
+.feedback[data-tone="error"] {
+  --feedback-color: var(--danger);
+  --feedback-surface: var(--danger-surface);
+}
+
+.feedback-copy {
+  flex: 1 1 15rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.feedback-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--feedback-color);
+  font-weight: 650;
+}
+
+.feedback-title:not(:empty)::before {
+  flex: 0 0 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.feedback[data-tone="loading"] .feedback-title:not(:empty)::before {
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  background: transparent;
+  animation: spin 0.75s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feedback[data-tone="loading"] .feedback-title:not(:empty)::before {
+    animation: none;
+  }
+}
+
+.feedback-detail {
+  margin: 3px 0 0 21px;
+  font-size: 0.875rem;
+}
+
+.feedback-warning {
   color: var(--warning);
 }
 
-.notice-error,
-#form-error {
-  color: var(--danger);
+.feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feedback-actions:not(:has(> :not([hidden]))) {
+  display: none;
 }
 
 dialog {
@@ -252,6 +326,12 @@ form {
   gap: 12px;
 }
 
+.form-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
 textarea {
   resize: vertical;
 }
@@ -260,12 +340,18 @@ textarea {
   border-color: var(--danger);
 }
 
-#form-error {
-  margin: 0;
+.field-hint {
+  color: var(--muted);
 }
 
-.notice:empty,
-#form-error:empty {
+.field-error {
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
+.feedback-title:empty,
+.feedback-detail:empty,
+.field-error:empty {
   position: absolute;
   width: 1px;
   height: 1px;

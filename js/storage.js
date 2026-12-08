@@ -7,7 +7,7 @@ export function readStorage() {
   try {
     value = localStorage.getItem(KEY);
   } catch {
-    return { warning: 'Локальное хранилище недоступно. Загружаем исходные проекты.' };
+    return { warning: 'Локальное хранилище недоступно.' };
   }
 
   if (value === null) return {};
@@ -21,7 +21,7 @@ export function readStorage() {
     // Ошибка разбора обрабатывается так же, как неверная структура.
   }
 
-  return { warning: 'Сохранённые данные повреждены. Загружаем исходные проекты.' };
+  return { warning: 'Сохранённые данные повреждены.' };
 }
 
 export function writeStorage(projects, theme) {

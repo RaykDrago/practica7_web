@@ -8,6 +8,7 @@ export const state = {
   sort: 'default',
   theme: null,
   phase: 'loading',
+  actionMessage: '',
   storageWarning: '',
 };
 
@@ -70,7 +71,7 @@ export function addProject(title, description) {
 
 export function changeStatus(id, status) {
   const project = state.projects.find((item) => item.id === id);
-  if (!project || !statuses.includes(status)) return;
+  if (!project || project.status === status || !statuses.includes(status)) return;
 
   project.status = status;
   if (status === 'new') project.progress = 0;
@@ -78,6 +79,7 @@ export function changeStatus(id, status) {
   if (status === 'in_progress' && (project.progress < 1 || project.progress > 99)) {
     project.progress = 50;
   }
+  return project;
 }
 
 export function removeProject(id) {

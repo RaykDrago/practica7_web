@@ -3,12 +3,16 @@
   --bg: #f2f4f6;
   --surface: #fff;
   --text: #172b40;
+  --muted: #4b6175;
   --border: #c3cfdb;
   --track: #d7dfe8;
   --accent: #2d576b;
   --on-accent: #fff;
   --accent-surface: #e8f0f4;
+  --success: #176341;
+  --success-surface: #ebf6ef;
   --danger: #a32034;
+  --danger-surface: #fff0f2;
   --warning: #754a08;
   --space: 16px;
   --radius: 12px;
@@ -20,11 +24,15 @@
   --bg: #14202d;
   --surface: #233447;
   --text: #f1f5f9;
+  --muted: #c0ceda;
   --border: #64748b;
   --track: #495c70;
   --accent: #9ec8de;
   --on-accent: #14202d;
   --accent-surface: #30475c;
+  --success: #a5e5be;
+  --success-surface: #233d35;
   --danger: #ffacb9;
+  --danger-surface: #492d3a;
   --warning: #ffda95;
 }

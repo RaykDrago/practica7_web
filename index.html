@@ -46,11 +46,19 @@
       <button id="add" type="button" disabled>Новый проект</button>
     </div>
 
-    <p id="storage-warning" class="notice notice-warning" role="status"></p>
-    <p id="message" class="notice" role="status">Загрузка проектов…</p>
-    <p id="load-error" class="notice notice-error" role="alert"></p>
-    <button id="retry" class="button-primary" type="button" hidden>Повторить</button>
-    <button id="reset" type="button" hidden>Сбросить фильтры</button>
+    <section class="feedback" data-tone="loading" aria-label="Состояние проектов">
+      <div class="feedback-copy">
+        <p id="message" class="feedback-title" role="status">Загрузка проектов…</p>
+        <p id="load-error" class="feedback-title" role="alert"></p>
+        <p id="action-message" class="feedback-detail" role="status"></p>
+        <p id="storage-warning" class="feedback-detail feedback-warning" role="alert"></p>
+      </div>
+      <div class="feedback-actions">
+        <button id="retry" class="button-primary" type="button" hidden>Повторить</button>
+        <button id="reset" type="button" hidden>Сбросить фильтры</button>
+        <button id="refresh" type="button" hidden>Обновить</button>
+      </div>
+    </section>
     <section id="projects" class="projects" aria-label="Проекты" aria-busy="true"></section>
   </main>
 
@@ -77,15 +85,18 @@
   <dialog id="dialog" aria-labelledby="dialog-title">
     <h2 id="dialog-title">Новый проект</h2>
     <form id="form" novalidate>
-      <label>
-        Название
-        <input name="title" required minlength="3" maxlength="80" aria-describedby="form-error" autofocus>
-      </label>
-      <label>
-        Описание
-        <textarea name="description" rows="4" required minlength="5" maxlength="240" aria-describedby="form-error"></textarea>
-      </label>
-      <p id="form-error" role="alert"></p>
+      <div class="form-field">
+        <label for="project-title">Название</label>
+        <input id="project-title" name="title" required minlength="10" maxlength="80" aria-describedby="title-hint title-error" autofocus>
+        <small id="title-hint" class="field-hint">Минимум 10 букв, максимум 80 символов.</small>
+        <span id="title-error" class="field-error" role="alert"></span>
+      </div>
+      <div class="form-field">
+        <label for="project-description">Описание</label>
+        <textarea id="project-description" name="description" rows="4" required minlength="50" maxlength="240" aria-describedby="description-hint description-error"></textarea>
+        <small id="description-hint" class="field-hint">Минимум 50 букв, максимум 240 символов.</small>
+        <span id="description-error" class="field-error" role="alert"></span>
+      </div>
       <div class="dialog-actions">
         <button class="button-primary" type="submit">Создать</button>
         <button id="cancel" type="button">Отмена</button>

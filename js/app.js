@@ -6,40 +6,61 @@ const query = document.querySelector('#query');
 const filter = document.querySelector('#filter');
 const sort = document.querySelector('#sort');
 const add = document.querySelector('#add');
+const refresh = document.querySelector('#refresh');
+const retry = document.querySelector('#retry');
 const list = document.querySelector('#projects');
 const dialog = document.querySelector('#dialog');
 const form = document.querySelector('#form');
 const fields = [form.elements.title, form.elements.description];
-const formError = document.querySelector('#form-error');
+const minimumLoadingDuration = 450;
+let hasUnsavedChanges = false;
 
 async function loadProjects() {
-  state.phase = 'loading';
-  const saved = readStorage();
-  state.storageWarning = saved.warning ?? '';
+  const updating = state.phase === 'success' || state.phase === 'refresh-error';
+  const minimumWait = new Promise((resolve) => setTimeout(resolve, minimumLoadingDuration));
+  state.phase = updating ? 'refreshing' : 'loading';
+  state.actionMessage = '';
   render();
 
+  let nextPhase = updating ? 'refresh-error' : 'error';
   try {
+    if (hasUnsavedChanges) {
+      saveProjects();
+      if (hasUnsavedChanges) return;
+    }
+
+    const saved = readStorage();
+    state.storageWarning = saved.warning ?? '';
     if (saved.data) {
       state.projects = saved.data.projects;
-      state.theme = saved.data.theme;
     } else {
-      const response = await fetch('./data/projects.json');
+      const response = await fetch('./data/projects.json', { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       const projects = await response.json();
       if (!isProjectList(projects)) throw new Error('Неверная структура проектов');
       state.projects = projects;
     }
-    state.phase = 'success';
+    state.theme = saved.data?.theme ?? null;
+    nextPhase = 'success';
+    if (updating) state.actionMessage = 'Данные обновлены.';
   } catch {
-    state.phase = 'error';
+    state.actionMessage = '';
+  } finally {
+    await minimumWait;
+    state.phase = nextPhase;
+    render();
   }
-
-  render();
 }
 
-function saveAndRender() {
+function saveProjects() {
   state.storageWarning = writeStorage(state.projects, state.theme);
+  hasUnsavedChanges = Boolean(state.storageWarning);
+}
+
+function saveAndRender(message) {
+  saveProjects();
+  state.actionMessage = hasUnsavedChanges ? message : `${message} Данные сохранены.`;
   render();
 }
 
@@ -48,26 +69,33 @@ function clearFilters() {
   state.filter = 'all';
 }
 
-function clearFormError() {
-  formError.textContent = '';
-  for (const field of fields) field.removeAttribute('aria-invalid');
+function setFieldError(field, message) {
+  document.getElementById(`${field.name}-error`).textContent = message;
+  if (message) field.setAttribute('aria-invalid', 'true');
+  else field.removeAttribute('aria-invalid');
+}
+
+function validateField(field, value) {
+  if (value.length > field.maxLength) {
+    return `Максимум ${field.maxLength} символов.`;
+  }
+
+  const letters = value.match(/\p{L}/gu)?.length ?? 0;
+  if (letters < field.minLength) {
+    return `Введите минимум ${field.minLength} букв. Сейчас ${letters}.`;
+  }
+  return '';
 }
 
 function submitProject(event) {
   event.preventDefault();
-  clearFormError();
   const values = fields.map((field) => field.value.trim());
-  const invalid = fields.find((field, index) => {
-    const length = values[index].length;
-    return length < field.minLength || length > field.maxLength;
-  });
+  const errors = fields.map((field, index) => validateField(field, values[index]));
+  fields.forEach((field, index) => setFieldError(field, errors[index]));
 
-  if (invalid) {
-    invalid.setAttribute('aria-invalid', 'true');
-    formError.textContent = invalid === fields[0]
-      ? 'Введите название от 3 до 80 символов.'
-      : 'Введите описание от 5 до 240 символов.';
-    invalid.focus();
+  const firstError = errors.findIndex(Boolean);
+  if (firstError !== -1) {
+    fields[firstError].focus();
     return;
   }
 
@@ -75,7 +103,7 @@ function submitProject(event) {
   form.reset();
   clearFilters();
   dialog.close();
-  saveAndRender();
+  saveAndRender(`Проект «${values[0]}» создан.`);
 }
 
 function updateProjectStatus(event) {
@@ -84,8 +112,11 @@ function updateProjectStatus(event) {
 
   const card = select.closest('.project');
   const index = [...list.children].indexOf(card);
-  changeStatus(card.dataset.id, select.value);
-  saveAndRender();
+  const project = changeStatus(card.dataset.id, select.value);
+  if (!project) return;
+
+  const statusLabel = select.selectedOptions[0].textContent;
+  saveAndRender(`Статус проекта «${project.title}» изменён на «${statusLabel}». Прогресс — ${project.progress}%.`);
 
   const updatedCard = [...list.children].find((item) => item.dataset.id === card.dataset.id);
   const neighbor = updatedCard ?? list.children[index] ?? list.lastElementChild;
@@ -102,7 +133,7 @@ function deleteProject(event) {
 
   const index = [...list.children].indexOf(card);
   removeProject(project.id);
-  saveAndRender();
+  saveAndRender(`Проект «${project.title}» удалён.`);
   (list.children[index] ?? list.lastElementChild ?? add).focus();
 }
 
@@ -125,29 +156,36 @@ function bindEvents() {
     query.focus();
   });
 
-  const retry = document.querySelector('#retry');
-  retry.addEventListener('click', async () => {
-    await loadProjects();
-    (state.phase === 'success' ? query : retry).focus();
-  });
+  for (const button of [refresh, retry]) {
+    button.addEventListener('click', async () => {
+      const firstLoad = state.phase === 'error';
+      await loadProjects();
+      if (state.phase !== 'success') retry.focus();
+      else (firstLoad ? query : refresh).focus();
+    });
+  }
 
   add.addEventListener('click', () => {
     form.reset();
-    clearFormError();
+    for (const field of fields) setFieldError(field, '');
     dialog.showModal();
   });
   document.querySelector('#cancel').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
     if (!dialog.open) add.focus();
   });
-  form.addEventListener('input', clearFormError);
+  form.addEventListener('input', ({ target }) => {
+    if (target.hasAttribute('aria-invalid')) {
+      setFieldError(target, validateField(target, target.value.trim()));
+    }
+  });
   form.addEventListener('submit', submitProject);
 
   list.addEventListener('change', updateProjectStatus);
   list.addEventListener('click', deleteProject);
   document.querySelector('#theme').addEventListener('click', () => {
     state.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    saveAndRender();
+    saveAndRender('Тема изменена.');
   });
   colorScheme.addEventListener('change', renderTheme);
 }
